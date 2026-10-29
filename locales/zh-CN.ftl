@@ -98,3 +98,5 @@ clap_help_arg_long_summary=打印帮助信息（使用 '-h' 查看摘要）
 clap_version_arg_help=打印版本信息
 clap_help_subcommand_about=打印帮助信息或指定子命令的帮助信息
 clap_help_subcommand_arg_help=打印指定子命令的帮助信息
+
+i18n_lang_not_found=语言 {$lang} 不可用，已回退到英文。

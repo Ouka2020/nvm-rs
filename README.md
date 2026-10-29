@@ -41,7 +41,7 @@ nvm use 22.5.0
 nvm ls
 
 # List available remote versions
-nvm ls --available
+nvm ls --remote
 
 # Uninstall a version
 nvm uninstall 22.5.0
@@ -54,7 +54,7 @@ nvm uninstall 22.5.0
 | `nvm setup` | | Interactive first-time setup (configures symlink path via prompt). |
 | `nvm install <version> [--skip]` | `i` | Install a Node.js version. `version` can be `latest`, `lts`, or a semver. `--skip` skips checksum validation. Architecture is auto-detected. |
 | `nvm uninstall <version>` | `un` | Uninstall a specific version. |
-| `nvm list [--available]` | `ls` | List installed versions, or remote versions with `--available`. |
+| `nvm list [--remote]` | `ls` | List installed versions, or remote versions with `--remote`. |
 | `nvm on` | | Enable Node.js version management (creates junction link to the latest installed version). |
 | `nvm off` | | Disable Node.js version management (removes junction link). |
 | `nvm root [path]` | | Set or display the root directory. |
@@ -84,8 +84,6 @@ The configuration file is stored in the user's preference directory (via the `di
 | `root` | Directory where Node.js versions are stored. |
 | `node_mirror` | Node.js download mirror URL. Defaults to `https://nodejs.org/dist/`. |
 | `npm_mirror` | npm download mirror URL. |
-| `originalpath` | _(deprecated)_ Previous symlink target. |
-| `originalversion` | _(deprecated)_ Previous version. |
 
 ### Environment variables
 
@@ -103,7 +101,7 @@ The crate uses Cargo feature flags to customize the build:
 | `yaml` | (part of default) | Uses YAML-format config (`settings.txt` via `noyalib`). |
 | `toml` | no | Uses TOML-format config (`settings.toml`). |
 | `debug` | no | Enables `tracing` logging to console and rotating log files. |
-| `i18n` | no | Enables runtime translation via [Fluent](https://projectfluent.org/) (`.ftl` resource files). Without it, all output is English. |
+| `i18n` | no | Enables translated output via [Fluent](https://projectfluent.org/) (`.ftl` resources embedded into the binary) and the `-l/--lang_id` flag. Without it, all output is English. |
 
 ### Build examples
 
@@ -126,14 +124,15 @@ cargo build --release --features i18n
 Build with the `i18n` feature to get translated output:
 
 - Without the feature, all messages are English (baked into the binary).
-- The UI language is detected from the system locale at runtime: a locale with a region such as `zh-CN` loads `locales/zh-CN.ftl`, while a region-less locale such as `en` loads `locales/en.ftl`.
-- The `locales/` directory is resolved relative to the **current working directory**, so it must be present next to where the binary runs (e.g. ship it alongside the executable in release archives).
-- Built-in languages: `zh-CN` (Simplified Chinese), `en-US` / `en` (English).
-- A locale whose resource file is missing, or a missing translation key, will panic at runtime — make sure the file matches the system locale exactly.
+- By default the UI language is detected from the system locale at runtime. Resources resolve with a fallback chain: `{lang}-{region}.ftl` → `{lang}.ftl` → `en.ftl` — e.g. a `zh-HK` locale tries `zh-HK.ftl`, then `zh.ftl`, then `en.ftl`. A notice is printed when the language has no resource and English is used instead (plain region fallbacks such as `en-US` → `en` are silent).
+- Use `-l` / `--lang_id <id>` to override the language, e.g. `nvm -l zh-CN ls` or `nvm --lang_id=en-US`. `auto` (the default) keeps the system locale. A malformed identifier falls back to English directly.
+- Help text, version output and error messages are localized as well as command output.
+- All `.ftl` resources are embedded into the binary at compile time (via `rust-embed`) — no `locales/` directory is needed at runtime.
+- Built-in languages: `zh-CN` (Simplified Chinese), `en` (English). Other English locales such as `en-US` fall back to `en` silently.
 
 ### Adding a language
 
-Create `locales/{lang}-{region}.ftl` (or `locales/{lang}.ftl`) with the same key set as [locales/zh-CN.ftl](locales/zh-CN.ftl). All keys must be present — a missing key panics when used. Prefer English fallback texts consistent with the non-i18n build so punctuation and wording stay aligned.
+Create `locales/{lang}-{region}.ftl` (or `locales/{lang}.ftl`) in the source tree with the same key set as [locales/zh-CN.ftl](locales/zh-CN.ftl), then rebuild with the `i18n` feature — the file is picked up and embedded automatically. A region-less file covers every region of that language (e.g. only `zh.ftl` serves all `zh-*` locales). All keys must be present — a missing key panics when used. Prefer English fallback texts consistent with the non-i18n build so punctuation and wording stay aligned.
 
 ## Acknowledgements
 

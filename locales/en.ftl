@@ -98,3 +98,5 @@ clap_help_arg_long_summary=Print help (see a summary with '-h')
 clap_version_arg_help=Print version
 clap_help_subcommand_about=Print this message or the help of the given subcommand(s)
 clap_help_subcommand_arg_help=Print help for the subcommand(s)
+
+i18n_lang_not_found=Language {$lang} is not available, falling back to English.

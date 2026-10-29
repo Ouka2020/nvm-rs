@@ -256,7 +256,9 @@ impl FromArgMatches for CliArgs {
     {
       let lang_id = matches.get_one::<String>("lang_id").unwrap().clone();
       if lang_id != "auto" {
-        let _ = I18N.set(I18n::init_with_lang_id(&lang_id));
+        // `init_i18n_from_cli` already initialized I18N from the same argv;
+        // constructing again would print the fallback notice twice.
+        let _ = I18N.get_or_init(|| I18n::init_with_lang_id(&lang_id));
       }
     }
 

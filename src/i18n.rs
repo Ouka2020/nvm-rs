@@ -25,8 +25,12 @@ fn load_resource(lang_id: &LanguageIdentifier) -> Option<FluentResource> {
 }
 
 impl FluentI18nProvider {
-  /// Build a bundle for `lang_id`, falling back to the `en` resource when
-  /// the language is unsupported or the identifier is malformed.
+  /// Build a bundle for `lang_id`.
+  ///
+  /// Resource resolution tries increasingly generic file names first:
+  /// `zh-CN.ftl` → `zh.ftl`. When no resource matches, it falls back to the
+  /// `en` resource — printing a notice when the requested language differs
+  /// from English; a malformed identifier is treated as `en` directly.
   pub fn init(lang_id: &str) -> Self {
     let lang_id: LanguageIdentifier =
       lang_id.parse().unwrap_or_else(|_| "en".parse().unwrap());
@@ -41,9 +45,19 @@ impl FluentI18nProvider {
     let fallback: LanguageIdentifier = "en".parse().unwrap();
     let fr = load_resource(&fallback)
       .unwrap_or_else(|| panic!("fallback resource 'en' is missing"));
+    // Only warn on a real language mismatch: `en-US` falling back to `en`
+    // is a plain region fallback and needs no notice. The bundle only
+    // contains the `en` resource, so the notice is always in English.
+    let needs_notice = lang_id.language != fallback.language;
     let mut bundle = FluentBundle::new_concurrent(vec![fallback]);
     bundle.add_resource(fr).unwrap();
-    Self { inner: bundle }
+    let provider = Self { inner: bundle };
+    if needs_notice {
+      let mut args = FluentArgs::new();
+      args.set("lang", lang_id.to_string());
+      eprintln!("{}", provider.t("i18n_lang_not_found", Some(&args)));
+    }
+    provider
   }
 
   pub fn t(&self, key_id: &str, args: Option<&FluentArgs>) -> Cow<'_, str> {
@@ -55,27 +69,21 @@ impl FluentI18nProvider {
   }
 }
 
+/// Load the first existing resource for `lang_id`, trying increasingly
+/// generic file names: `{lang}-{region}.ftl`, then `{lang}.ftl`.
 fn load_locale(lang_id: &LanguageIdentifier) -> Option<String> {
-  let file_name = if let Some(region) = lang_id.region {
-    format!("{}-{}.ftl", lang_id.language, region)
-  } else {
-    format!("{}.ftl", lang_id.language)
-  };
-  // let path = Path::new("locales").join(file_name);
-  // let Some(path) = path.to_str() else {
-  //   return None;
-  // };
-  let file = Asset::get(&file_name);
-
-  if let Some(file) = file {
-    if let Ok(source) = std::str::from_utf8(&file.data) {
-      Some(source.to_string())
-    } else {
-      None
-    }
-  } else {
-    None
+  let mut file_names = Vec::with_capacity(2);
+  if let Some(region) = lang_id.region {
+    file_names.push(format!("{}-{}.ftl", lang_id.language, region));
   }
+  file_names.push(format!("{}.ftl", lang_id.language));
+  file_names
+    .into_iter()
+    .find_map(|file_name| {
+      let file = Asset::get(&file_name)?;
+      log::debug!("loaded resource: {file_name}");
+      Some(std::str::from_utf8(&file.data).ok()?.to_string())
+    })
 }
 
 pub struct I18n {
@@ -173,5 +181,51 @@ where
     && lang_id != "auto"
   {
     let _ = I18N.set(I18n::init_with_lang_id(&lang_id));
+  }
+}
+
+#[cfg(test)]
+mod tests {
+  use super::*;
+
+  #[test]
+  fn load_locale_exact_match() {
+    let lang_id: LanguageIdentifier = "zh-CN".parse().unwrap();
+    assert!(load_locale(&lang_id).is_some());
+
+    let lang_id: LanguageIdentifier = "en-US".parse().unwrap();
+    assert!(load_locale(&lang_id).is_some());
+  }
+
+  #[test]
+  fn load_locale_falls_back_to_generic_file() {
+    // `zh-HK` has no resource: `zh-HK.ftl` and `zh.ftl` are both missing,
+    // so nothing loads and the provider falls back to `en`.
+    let lang_id: LanguageIdentifier = "zh-HK".parse().unwrap();
+    assert!(load_locale(&lang_id).is_none());
+
+    // A region-less identifier loads the generic file directly.
+    let lang_id: LanguageIdentifier = "en".parse().unwrap();
+    assert!(load_locale(&lang_id).is_some());
+  }
+
+  #[test]
+  fn provider_falls_back_to_en_for_unsupported_language() {
+    let provider = FluentI18nProvider::init("fr-FR");
+    let message = provider.t("clap_about", None);
+    assert_eq!(message, "A tool to manage Node.js versions.");
+
+    let mut args = FluentArgs::new();
+    args.set("lang", "zh-HK");
+    let notice = provider.t("i18n_lang_not_found", Some(&args));
+    assert!(notice.contains("Language"), "{notice}");
+    assert!(notice.contains("zh-HK"), "{notice}");
+  }
+
+  #[test]
+  fn provider_falls_back_to_en_for_malformed_identifier() {
+    let provider = FluentI18nProvider::init("not a langid");
+    let message = provider.t("clap_about", None);
+    assert_eq!(message, "A tool to manage Node.js versions.");
   }
 }
