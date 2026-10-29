@@ -1,4 +1,6 @@
 #[cfg(feature = "i18n")]
+pub mod clap;
+#[cfg(feature = "i18n")]
 pub mod i18n;
 pub mod model;
 
@@ -96,32 +98,16 @@ pub type Result<T = ()> = anyhow::Result<T>;
 #[cfg(feature = "i18n")]
 macro_rules! ts {
   // No arguments: ts!("fallback", "key")
-  ($msg:literal, $key:literal $(,)?) => {{
+  ($msg:literal, $key:literal) => {{
     let t = $crate::i18n::t();
     t.get_message($key)
   }};
 
   // Named arguments: ts!("fallback", "key", name = value)
-  ($msg:literal, $key:literal, $($arg_key:ident = $value:expr),+ $(,)?) => {{
+  ($msg:literal, $key:literal, $($arg_key:ident = $value:expr),*) => {{
     let t = $crate::i18n::t();
     let mut args = fluent::FluentArgs::new();
     $(args.set(stringify!($arg_key), $value);)+
-    t.get_message_with_args($key, &args)
-  }};
-
-  // Positional arguments: ts!("fallback {}", "key", value1, value2)
-  // Each positional index is used as the Fluent argument key, so the
-  // corresponding .ftl placeholders should be `{$0}`, `{$1}`, …
-  ($msg:literal, $key:literal, $($value:expr),+ $(,)?) => {{
-    let t = $crate::i18n::t();
-    let mut args = fluent::FluentArgs::new();
-    {
-      let mut _idx: u32 = 0;
-      $(
-        args.set(_idx.to_string(), $value);
-        _idx += 1;
-      )+
-    }
     t.get_message_with_args($key, &args)
   }};
 }
@@ -130,13 +116,13 @@ macro_rules! ts {
 #[cfg(not(feature = "i18n"))]
 macro_rules! ts {
   // Named arguments: ts!("fallback {name}", "key", name = value)
-  ($msg:literal, $key:literal, $($arg_key:ident = $value:expr),+ $(,)?) => {{
+  ($msg:literal, $key:literal, $($arg_key:ident = $value:expr),*) => {{
     format!($msg, $($arg_key = $value),+)
   }};
 
   // No arguments or positional arguments — both collapse to the same
   // behaviour: `format!` with zero-or-more positional values.
-  ($msg:literal, $key:literal $(, $value:expr)* $(,)?) => {{
+  ($msg:literal, $key:literal $(, $value:expr)*) => {{
     format!($msg $(, $value)*)
   }};
 }

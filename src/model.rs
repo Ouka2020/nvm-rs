@@ -1,3 +1,6 @@
+#[cfg(feature = "i18n")]
+use crate::i18n::{I18N, I18n};
+
 use super::Result;
 use anyhow::bail;
 use derive_more::Deref;
@@ -22,19 +25,51 @@ pub struct CliArgs {
   pub command: Commands,
 }
 
+/// Translate a CLI help text by key; falls back to the English literal when
+/// the `i18n` feature is disabled.
+fn cmd_text(fallback: &str, key: &str) -> String {
+  #[cfg(not(feature = "i18n"))]
+  {
+    let _ = key;
+    fallback.to_string()
+  }
+  #[cfg(feature = "i18n")]
+  {
+    let _ = fallback;
+    crate::i18n::t().get_message(key).to_string()
+  }
+}
+
 impl CliArgs {
   pub fn command() -> Command {
-    Command::new("nvm")
+    let cmd = Command::new("nvm")
       .version(env!("CARGO_PKG_VERSION"))
-      .about(env!("CARGO_PKG_DESCRIPTION"))
-      .subcommand_required(true)
+      .about(cmd_text("A tool to manage Node.js versions.", "clap_about"));
+    #[cfg(feature = "i18n")]
+    let cmd = cmd.arg(
+      Arg::new("lang_id")
+        .short('l')
+        .long("lang_id")
+        .help(cmd_text(
+          "The language identifier to use. \"auto\" for system default language.",
+          "clap_lang_id_help",
+        ))
+        .default_value("auto"),
+    );
+    cmd.subcommand_required(true)
       .subcommand(
         Command::new("install")
           .visible_alias("i")
-          .about("Install the target node version.")
+          .about(cmd_text(
+            "Install the target node version.",
+            "clap_install_about",
+          ))
           .arg(
             Arg::new("version")
-              .help("The version can be a specific version, \"latest\" for the latest current version, or \"lts\" for the most recent LTS version. [possible values: <semver>(eg: 1.1.0), lts, latest]")
+              .help(cmd_text(
+                "The version can be a specific version, \"latest\" for the latest current version, or \"lts\" for the most recent LTS version. [possible values: <semver>(eg: 1.1.0), lts, latest]",
+                "clap_install_version_help",
+              ))
               .required(true)
               .index(1),
           )
@@ -42,17 +77,23 @@ impl CliArgs {
             Arg::new("skip")
               .short('s')
               .long("skip")
-              .help("Skip validation of the downloaded file.")
+              .help(cmd_text(
+                "Skip validation of the downloaded file.",
+                "clap_install_skip_help",
+              ))
               .action(clap::ArgAction::SetTrue),
           ),
       )
       .subcommand(
         Command::new("uninstall")
           .visible_alias("un")
-          .about("The version must be a specific version.")
+          .about(cmd_text(
+            "The version must be a specific version.",
+            "clap_uninstall_about",
+          ))
           .arg(
             Arg::new("version")
-              .help("The version to uninstall.")
+              .help(cmd_text("The version to uninstall.", "clap_uninstall_version_help"))
               .required(true)
               .index(1),
           ),
@@ -60,44 +101,95 @@ impl CliArgs {
       .subcommand(
         Command::new("list")
           .visible_alias("ls")
-          .about("List the node.js installations.")
+          .about(cmd_text(
+            "List the node.js installations.",
+            "clap_list_about",
+          ))
           .arg(
             Arg::new("remote")
               .short('r')
               .long("remote")
-              .help("Show online available versions.")
+              .help(cmd_text(
+                "Show online available versions.",
+                "clap_list_remote_help",
+              ))
               .action(clap::ArgAction::SetTrue),
           ),
       )
-      .subcommand(Command::new("on").about("Enable node.js version management."))
-      .subcommand(Command::new("off").about("Disable node.js version management."))
+      .subcommand(Command::new("on").about(cmd_text(
+        "Enable node.js version management.",
+        "clap_on_about",
+      )))
+      .subcommand(Command::new("off").about(cmd_text(
+        "Disable node.js version management.",
+        "clap_off_about",
+      )))
       .subcommand(
         Command::new("root")
-          .about("Set the directory where nvm should store different versions of node.js.\nIf <path> is not set, the current root will be displayed.")
-          .arg(Arg::new("path").help("The path to set as the root directory.").index(1)),
+          .about(cmd_text(
+            "Set the directory where nvm should store different versions of node.js.\nIf <path> is not set, the current root will be displayed.",
+            "clap_root_about",
+          ))
+          .arg(
+            Arg::new("path")
+              .help(cmd_text(
+                "The path to set as the root directory.",
+                "clap_root_path_help",
+              ))
+              .index(1),
+          ),
       )
-      .subcommand(Command::new("current").about("Display active version."))
+      .subcommand(Command::new("current").about(cmd_text(
+        "Display active version.",
+        "clap_current_about",
+      )))
       .subcommand(
         Command::new("node-mirror")
-          .about("Set the node mirror. Defaults to https://nodejs.org/dist/. Leave [url] blank to use default url.")
-          .arg(Arg::new("url").help("The node mirror to use. Leave [url] blank to use default url.").index(1)),
+          .about(cmd_text(
+            "Set the node mirror. Defaults to https://nodejs.org/dist/. Leave [url] blank to use default url.",
+            "clap_node_mirror_about",
+          ))
+          .arg(
+            Arg::new("url")
+              .help(cmd_text(
+                "The node mirror to use. Leave [url] blank to use default url.",
+                "clap_node_mirror_url_help",
+              ))
+              .index(1),
+          ),
       )
       .subcommand(
         Command::new("npm-mirror")
-          .about("Set the npm mirror. Defaults to https://github.com/npm/cli/archive/. Leave [url] blank to use default url.")
-          .arg(Arg::new("url").help("The npm mirror to use. Leave [url] blank to use default url.").index(1)),
+          .about(cmd_text(
+            "Set the npm mirror. Defaults to https://github.com/npm/cli/archive/. Leave [url] blank to use default url.",
+            "clap_npm_mirror_about",
+          ))
+          .arg(
+            Arg::new("url")
+              .help(cmd_text(
+                "The npm mirror to use. Leave [url] blank to use default url.",
+                "clap_npm_mirror_url_help",
+              ))
+              .index(1),
+          ),
       )
       .subcommand(
         Command::new("use")
-          .about("Switch to use the specified version. Optionally use \"latest\", \"lts\", or \"newest\".\n\"newest\" is the latest installed version. Optionally specify 32/64bit architecture.\nnvm use <arch> will continue using the selected version, but switch to 32/64 bit mode.")
+          .about(cmd_text(
+            "Switch to use the specified version. Optionally use \"latest\", \"lts\", or \"newest\".\n\"newest\" is the latest installed version.",
+            "clap_use_about",
+          ))
           .arg(
             Arg::new("version")
-              .help("The version to use.")
+              .help(cmd_text("The version to use.", "clap_use_version_help"))
               .required(true)
               .index(1),
           ),
       )
-      .subcommand(Command::new("setup").about("Set up the application."))
+      .subcommand(Command::new("setup").about(cmd_text(
+        "Set up the application.",
+        "clap_setup_about",
+      )))
   }
 }
 
@@ -159,6 +251,14 @@ impl FromArgMatches for CliArgs {
         ));
       }
     };
+
+    #[cfg(feature = "i18n")]
+    {
+      let lang_id = matches.get_one::<String>("lang_id").unwrap().clone();
+      if lang_id != "auto" {
+        let _ = I18N.set(I18n::init_with_lang_id(&lang_id));
+      }
+    }
 
     Ok(CliArgs { command })
   }

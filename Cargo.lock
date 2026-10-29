@@ -1153,9 +1153,9 @@ checksum = "20870f649af7073d53e38067b2a84312175d56ea15217e1b15bc83506ec50afb"
 
 [[package]]
 name = "libbz2-rs-sys"
-version = "0.2.5"
+version = "0.2.6"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "34b357333733e8260735ba5894eb928c02ecc69c78715f01a8019e7fa7f2db4c"
+checksum = "32f454fd6831a29c0e827ed075bca2a15be201bd57f4168f0fd1041124eab17e"
 
 [[package]]
 name = "libc"
@@ -1333,6 +1333,7 @@ dependencies = [
 name = "nvm-windows"
 version = "0.1.5"
 dependencies = [
+ "anstream",
  "anyhow",
  "clap",
  "clap-i18n-richformatter",
@@ -1352,6 +1353,7 @@ dependencies = [
  "pretty_assertions",
  "regex",
  "rstest",
+ "rust-embed",
  "serde",
  "serde_json",
  "serde_with",
@@ -1365,7 +1367,7 @@ dependencies = [
  "unic-langid",
  "ureq",
  "url",
- "windows-sys 0.52.0",
+ "windows-sys 0.61.2",
  "winreg",
  "winresource",
  "zip",

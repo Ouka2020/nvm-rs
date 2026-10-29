@@ -103,6 +103,7 @@ The crate uses Cargo feature flags to customize the build:
 | `yaml` | (part of default) | Uses YAML-format config (`settings.txt` via `noyalib`). |
 | `toml` | no | Uses TOML-format config (`settings.toml`). |
 | `debug` | no | Enables `tracing` logging to console and rotating log files. |
+| `i18n` | no | Enables runtime translation via [Fluent](https://projectfluent.org/) (`.ftl` resource files). Without it, all output is English. |
 
 ### Build examples
 
@@ -115,7 +116,24 @@ cargo build --release --no-default-features --features toml,debug
 
 # Debug logging only
 cargo build --release --features debug
+
+# With i18n (translated output)
+cargo build --release --features i18n
 ```
+
+## Internationalization (i18n)
+
+Build with the `i18n` feature to get translated output:
+
+- Without the feature, all messages are English (baked into the binary).
+- The UI language is detected from the system locale at runtime: a locale with a region such as `zh-CN` loads `locales/zh-CN.ftl`, while a region-less locale such as `en` loads `locales/en.ftl`.
+- The `locales/` directory is resolved relative to the **current working directory**, so it must be present next to where the binary runs (e.g. ship it alongside the executable in release archives).
+- Built-in languages: `zh-CN` (Simplified Chinese), `en-US` / `en` (English).
+- A locale whose resource file is missing, or a missing translation key, will panic at runtime — make sure the file matches the system locale exactly.
+
+### Adding a language
+
+Create `locales/{lang}-{region}.ftl` (or `locales/{lang}.ftl`) with the same key set as [locales/zh-CN.ftl](locales/zh-CN.ftl). All keys must be present — a missing key panics when used. Prefer English fallback texts consistent with the non-i18n build so punctuation and wording stay aligned.
 
 ## Acknowledgements
 
