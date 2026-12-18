@@ -1215,7 +1215,10 @@ where
   let pb = ProgressBar::new(archive.len() as u64);
   pb.set_style(
     ProgressStyle::default_bar()
-      .template("extracting [{bar:40}] [{percent:.2}%]")
+      .template(&ts!(
+        "extracting [{{bar:40}}] [{{percent:.2}}%]",
+        "zip_extracting_template"
+      ))
       .expect("invalid template")
       .progress_chars("=> "),
   );

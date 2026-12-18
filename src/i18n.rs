@@ -228,4 +228,19 @@ mod tests {
     let message = provider.t("clap_about", None);
     assert_eq!(message, "A tool to manage Node.js versions.");
   }
+
+  #[test]
+  fn zip_extracting_template_renders_literal_braces() {
+    let en = I18n::init_with_lang_id("en");
+    assert_eq!(
+      en.get_message("zip_extracting_template"),
+      "extracting [{bar:40}] [{percent:.2}%]"
+    );
+
+    let zh = I18n::init_with_lang_id("zh-CN");
+    assert_eq!(
+      zh.get_message("zip_extracting_template"),
+      "正在解压 [{bar:40}] [{percent:.2}%]"
+    );
+  }
 }

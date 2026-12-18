@@ -35,6 +35,8 @@ checksum_ok=成功。
 checksum_skip=跳过。
 install_success={$version} 安装完成。
 
+zip_extracting_template=正在解压 [{"{"}bar:40{"}"}] [{"{"}percent:.2{"}"}%]
+
 list_local_none=尚未安装任何版本。
 list_local_in_use={" "}<- 当前使用中
 list_remote_note={" "}* 注意：列表仅显示最新的 {$count} 个版本，更多信息请访问 https://nodejs.org/en/。

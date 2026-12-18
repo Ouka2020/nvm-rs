@@ -35,6 +35,8 @@ checksum_ok=OK.
 checksum_skip=skip.
 install_success=install {$version} completed.
 
+zip_extracting_template=extracting [{"{"}bar:40{"}"}] [{"{"}percent:.2{"}"}%]
+
 list_local_none=No versions are installed.
 list_local_in_use={" "}<- In use
 list_remote_note={" "}* Note: The list only shows the latest {$count} versions. Visit https://nodejs.org/en/ for more info.
