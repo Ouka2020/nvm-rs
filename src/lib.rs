@@ -33,7 +33,7 @@ use zip::ZipArchive;
 
 use std::sync::LazyLock;
 
-use crate::model::{ArchSpec, Config, ReleaseDatabase, VersionSpec};
+use crate::model::{Config, ReleaseDatabase, VersionSpec, node_arch};
 
 #[cfg(feature = "debug")]
 static LOG_GUARD: std::sync::OnceLock<
@@ -411,7 +411,13 @@ pub fn setup(mut config: Config) -> Result {
   let symlink_default = if let Ok(path) = get_env_symlink() {
     path.to_string_lossy().to_string()
   } else {
-    r"C:\Program Files\nodejs".to_string()
+    // r"C:\Program Files\nodejs".to_string()
+    config
+      .dir
+      .project_path()
+      .join("nodejs")
+      .to_string_lossy()
+      .to_string()
   };
   let node_store_root_default = if let Some(r) = &config.root {
     r.to_string_lossy().to_string()
@@ -768,7 +774,7 @@ pub fn install_version(
 ) -> Result {
   let root = get_root(&config)?;
 
-  let arch = ArchSpec::get_from_machine();
+  let arch = node_arch();
   log::debug!("install: {:?} {}", version, arch);
 
   let db = ReleaseDatabase::load_from_url(
@@ -808,7 +814,7 @@ pub fn install_version(
   if !skip_checksum {
     let url = config.get_node_url(&[&ver, "SHASUMS256.txt"]);
     log::debug!("url: {:?}", url);
-    let checksum = load_checksum(&url, &ver, &arch)?;
+    let checksum = load_checksum(&url, &ver, arch)?;
     let valid = file_validate(&zip_path, &checksum)?;
     if !valid {
       tp!("failed.", "checksum_failed");
@@ -842,11 +848,7 @@ pub fn install_version(
   Ok(())
 }
 
-fn load_checksum<B, V>(
-  base_url: B,
-  version: V,
-  arch: &ArchSpec,
-) -> Result<String>
+fn load_checksum<B, V>(base_url: B, version: V, arch: &str) -> Result<String>
 where
   B: AsRef<str>,
   V: AsRef<str>,
@@ -1076,7 +1078,6 @@ where
 
 pub fn switch_version(config: Config, version: VersionSpec) -> Result {
   let root = get_root(&config)?;
-  let arch = ArchSpec::get_from_machine();
 
   let db = ReleaseDatabase::load_from_url(
     &HTTP_CLIENT,
@@ -1101,7 +1102,7 @@ pub fn switch_version(config: Config, version: VersionSpec) -> Result {
     ));
   }
 
-  log::debug!("ready switch to {}({})", ver, arch);
+  log::debug!("ready switch to {}", ver);
 
   let node_path = root.join(&ver).clean();
 

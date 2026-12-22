@@ -21,8 +21,8 @@ node_mirror_select_prompt=Which mirror to use for nodejs?
 node_mirror_text_prompt=Please input the node mirror address:
 npm_mirror_select_prompt=Which mirror to use for npm?
 npm_mirror_text_prompt=Please input the npm mirror address:
-root_current=Current Root: {$root}
-root_none=No Root set.
+root_current=Current node storage is {$root}
+root_none=No node storage set.
 
 setup_symlink_prompt=Which directory to use as the symlink path?
 setup_symlink_help=Tip: The symlink must already exist.
@@ -49,7 +49,7 @@ root_path_not_dir=path {$path} is not a directory
 
 install_version_exists=version {$version} already installed
 install_invalid_url=invalid url: {$url}
-install_checksum_failed=sha256 checksum failed: {$file}
+install_checksum_failed=checksum failed: {$file}
 checksum_not_found=checksum not found: {$package}
 extract_illegal_path=illegal path in archive: {$path}
 
@@ -69,7 +69,7 @@ root_validator_not_dir=Must be a directory.
 url_validator_invalid=Must be a valid URL.
 url_validator_protocol=Only HTTP and HTTPS protocols are supported.
 
-clap_about=A tool to manage Node.js versions.
+clap_about=A tool to manage Node versions.
 clap_lang_id_help=The language identifier to use. "auto" for system default language.
 clap_install_about=Install the target node version.
 clap_install_version_help=The version can be a specific version, "latest" for the latest current version, or "lts" for the most recent LTS version. [possible values: <semver>(eg: 1.1.0), lts, latest]
@@ -87,7 +87,7 @@ clap_node_mirror_about=Set the node mirror. Defaults to https://nodejs.org/dist/
 clap_node_mirror_url_help=The node mirror to use. Leave [url] blank to use default url.
 clap_npm_mirror_about=Set the npm mirror. Defaults to https://github.com/npm/cli/archive/. Leave [url] blank to use default url.
 clap_npm_mirror_url_help=The npm mirror to use. Leave [url] blank to use default url.
-clap_use_about=Switch to use the specified version. Optionally use "latest", "lts", or "newest". "newest" is the latest installed version.
+clap_use_about=Switch to use the specified version. Optionally use "latest" or "lts".
 clap_use_version_help=The version to use.
 clap_setup_about=Set up the application.
 clap_usage_heading=Usage:

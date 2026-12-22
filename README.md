@@ -126,7 +126,7 @@ Build with the `i18n` feature to get translated output:
 - Without the feature, all messages are English (baked into the binary).
 - By default the UI language is detected from the system locale at runtime. Resources resolve with a fallback chain: `{lang}-{region}.ftl` → `{lang}.ftl` → `en.ftl` — e.g. a `zh-HK` locale tries `zh-HK.ftl`, then `zh.ftl`, then `en.ftl`. A notice is printed when the language has no resource and English is used instead (plain region fallbacks such as `en-US` → `en` are silent).
 - Use `-l` / `--lang_id <id>` to override the language, e.g. `nvm -l zh-CN ls` or `nvm --lang_id=en-US`. `auto` (the default) keeps the system locale. A malformed identifier falls back to English directly.
-- Help text, version output and error messages are localized as well as command output.
+- Command output, help text, version output, error messages and the zip extraction progress bar are localized.
 - All `.ftl` resources are embedded into the binary at compile time (via `rust-embed`) — no `locales/` directory is needed at runtime.
 - Built-in languages: `zh-CN` (Simplified Chinese), `en` (English). Other English locales such as `en-US` fall back to `en` silently.
 

@@ -4,21 +4,13 @@ use crate::i18n::{I18N, I18n};
 use super::Result;
 use anyhow::bail;
 use derive_more::Deref;
-use num_enum::FromPrimitive;
 use serde::Deserializer;
 use serde::{Deserialize, Serialize};
-use strum::Display;
 
 use clap::{Arg, ArgMatches, Command, FromArgMatches};
 use std::path::Path;
 use std::path::PathBuf;
 use url::Url;
-use windows_sys::Win32::System::SystemInformation::{
-  IMAGE_FILE_MACHINE, IMAGE_FILE_MACHINE_AMD64, IMAGE_FILE_MACHINE_ARM64,
-};
-use windows_sys::Win32::System::Threading::{
-  GetCurrentProcess, IsWow64Process2,
-};
 
 #[derive(Debug)]
 pub struct CliArgs {
@@ -176,7 +168,7 @@ impl CliArgs {
       .subcommand(
         Command::new("use")
           .about(cmd_text(
-            "Switch to use the specified version. Optionally use \"latest\", \"lts\", or \"newest\".\n\"newest\" is the latest installed version.",
+            "Switch to use the specified version. Optionally use \"latest\" or \"lts\".",
             "clap_use_about",
           ))
           .arg(
@@ -325,47 +317,19 @@ pub enum Commands {
   NodeMirror { url: Option<Url> },
   /// Set the npm mirror. Defaults to https://github.com/npm/cli/archive/. Leave [url] blank to use default url.
   NpmMirror { url: Option<Url> },
-  /// Switch to use the specified version. Optionally use "latest", "lts", or "newest".
-  /// "newest" is the latest installed version. Optionally specify 32/64bit architecture.
-  /// nvm use <arch> will continue using the selected version, but switch to 32/64 bit mode.
+  /// Switch to use the specified version. Optionally use "latest" or "lts".
   Use { version: VersionSpec },
   /// Set up the application.
   Setup,
 }
 
-#[derive(Clone, Debug, Display, PartialEq, FromPrimitive)]
-#[repr(u16)]
-pub enum ArchSpec {
-  #[num_enum(default)]
-  Unknown = 0,
-  /// 64 bit<br>
-  // Since v0.6.13, supported on Windows.<br>
-  /// it is suggested to use 64 bit version.
-  #[strum(to_string = "x64")]
-  X64 = IMAGE_FILE_MACHINE_AMD64,
-  /// 64 bit ARM<br>
-  // Since v19.9.0, supported on Windows.
-  #[strum(to_string = "arm64")]
-  Arm64 = IMAGE_FILE_MACHINE_ARM64,
-}
-
-impl ArchSpec {
-  pub fn get_from_machine() -> Self {
-    // Prefer IsWow64Process2 (available on Win10+): it reports the native
-    // machine type even when this process runs under WOW64.
-    // And faster than GetNativeSystemInfo.
-    unsafe {
-      let mut process_machine: IMAGE_FILE_MACHINE = 0;
-      let mut native_machine: IMAGE_FILE_MACHINE = 0;
-
-      IsWow64Process2(
-        GetCurrentProcess(),
-        &mut process_machine,
-        &mut native_machine,
-      );
-
-      ArchSpec::from(native_machine)
-    }
+/// Node.js release architecture name for the compiled target platform.
+pub fn node_arch() -> &'static str {
+  match std::env::consts::ARCH {
+    "x86" => "x86",
+    "x86_64" => "x64",
+    "aarch64" => "arm64",
+    other => other,
   }
 }
 
@@ -813,12 +777,16 @@ mod tests {
     }
   }
 
-  // ---------- ArchSpec ----------
+  // ---------- node_arch ----------
 
   #[rstest]
-  fn arch_spec_display() {
-    assert_eq!(ArchSpec::X64.to_string(), "x64");
-    assert_eq!(ArchSpec::Arm64.to_string(), "arm64");
+  fn node_arch_matches_target() {
+    #[cfg(target_arch = "x86")]
+    assert_eq!(node_arch(), "x86");
+    #[cfg(target_arch = "x86_64")]
+    assert_eq!(node_arch(), "x64");
+    #[cfg(target_arch = "aarch64")]
+    assert_eq!(node_arch(), "arm64");
   }
 
   // ---------- LtsSpec / NodeReleaseInfo ----------
@@ -965,23 +933,6 @@ mod tests {
       "LATEST".parse::<VersionSpec>().unwrap(),
       VersionSpec::Latest
     ));
-  }
-
-  // ---------- ArchSpec additional tests ----------
-
-  #[rstest]
-  fn arch_spec_unknown_from_zero() {
-    let arch = ArchSpec::from(0u16);
-    assert_eq!(arch, ArchSpec::Unknown);
-  }
-
-  #[rstest]
-  fn arch_spec_from_valid_machine_type() {
-    let arch = ArchSpec::from(IMAGE_FILE_MACHINE_AMD64);
-    assert_eq!(arch, ArchSpec::X64);
-
-    let arch = ArchSpec::from(IMAGE_FILE_MACHINE_ARM64);
-    assert_eq!(arch, ArchSpec::Arm64);
   }
 
   // ---------- LtsSpec additional tests ----------
