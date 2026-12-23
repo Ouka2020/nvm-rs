@@ -392,12 +392,11 @@ fn file_validate(file: &File, sha256_checksum: &str) -> Result<bool> {
   let mut file = file.try_clone()?;
   file.rewind()?;
 
-  let mut reader = BufReader::with_capacity(256 * 1024, file);
   let mut hasher = sha2::Sha256::new();
   let mut buf = [0u8; 64 * 1024];
 
   loop {
-    let n = reader.read(&mut buf)?;
+    let n = file.read(&mut buf)?;
     if n == 0 {
       break;
     }
@@ -692,7 +691,7 @@ pub fn get_current_version() -> Option<String> {
   }
 
   // 4. Query the root block "\" to get VS_FIXEDFILEINFO.
-  let query: Vec<u16> = "\\".encode_utf16().chain(std::iter::once(0)).collect();
+  let query = [u16::from(b'\\'), 0];
   let mut info_ptr: *const VS_FIXEDFILEINFO = std::ptr::null();
   let mut info_len: u32 = 0;
 

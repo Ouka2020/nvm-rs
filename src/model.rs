@@ -323,14 +323,22 @@ pub enum Commands {
   Setup,
 }
 
+#[cfg(target_arch = "x86")]
+const NODE_ARCH: &str = "x86";
+#[cfg(target_arch = "aarch64")]
+const NODE_ARCH: &str = "arm64";
+#[cfg(target_arch = "x86_64")]
+const NODE_ARCH: &str = "x64";
+#[cfg(not(any(
+  target_arch = "x86",
+  target_arch = "aarch64",
+  target_arch = "x86_64"
+)))]
+const NODE_ARCH: &str = "other";
+
 /// Node.js release architecture name for the compiled target platform.
-pub fn node_arch() -> &'static str {
-  match std::env::consts::ARCH {
-    "x86" => "x86",
-    "x86_64" => "x64",
-    "aarch64" => "arm64",
-    other => other,
-  }
+pub const fn node_arch() -> &'static str {
+  NODE_ARCH
 }
 
 #[derive(Debug, Clone)]
@@ -449,13 +457,11 @@ impl ReleaseDatabase {
   pub fn version_exists(&self, version: &str) -> bool {
     log::debug!("version_exists: {:?}", version);
 
-    let version = if version.starts_with('v') {
-      version.to_string()
-    } else {
-      format!("v{}", version)
-    };
-
-    self.inner.iter().any(|f| f.version == version)
+    let version = version.strip_prefix('v').unwrap_or(version);
+    self
+      .inner
+      .iter()
+      .any(|f| f.version.strip_prefix('v') == Some(version))
   }
 
   /// query all releases under a major version
