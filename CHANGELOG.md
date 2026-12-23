@@ -7,6 +7,23 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.1.6](https://github.com/Ouka2020/nvm-rs/compare/v0.1.5...v0.1.6) - 2026-12-23
+
+### Added
+
+- 添加 zip 解压进度的国际化模板
+- 新增语言回退提示并优化国际化资源加载逻辑
+- 为 nvm-windows 实现国际化（i18n）支持
+
+### Other
+
+- 复用安装 unzip 的 workflow 步骤
+- 移除 Windows 下安装 unzip 的条件判断
+- 在Windows环境下安装unzip依赖
+- 更新 cargo-dist 版本至 0.34.0 并添加 i18n 特性
+- 优化架构判断和版本检查逻辑，升级zstd-sys依赖
+- 重构架构检测逻辑并完善国际化相关文本
+
 ## [0.1.5](https://github.com/Ouka2020/nvm-rs/compare/v0.1.4...v0.1.5) - 2026-10-28
 
 ### Added
