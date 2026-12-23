@@ -30,6 +30,9 @@ jobs:
       - &install-rust
         name: Install Rust toolchain
         uses: dtolnay/rust-toolchain@stable
+      - name: Install unzip
+        if: runner.os == 'Windows'
+        run: choco install unzip -y
       - name: Run release-plz
         uses: release-plz/action@v0.5
         with:
