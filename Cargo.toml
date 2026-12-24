@@ -1,5 +1,5 @@
 [package]
-categories = [ "command-line-utilities" ]
+categories = ["command-line-utilities"]
 default-run = "nvm"
 description = "A tool to manage Node.js versions."
 edition = "2024"
@@ -32,40 +32,40 @@ LegalCopyright = "Copyright © 2026"
 winresource = "0"
 
 [dependencies]
-anstream                = { version = "1", optional = true }
+anstream                = {version = "1", optional = true}
 anyhow                  = "1"
-clap                    = { version = "4", features = [ "derive" ] }
-clap-i18n-richformatter = { version = "0", optional = true }
+clap                    = {version = "4", features = ["derive"]}
+clap-i18n-richformatter = {version = "0", optional = true}
 comfy-table             = "8"
-derive_more             = { version = "2", features = [ "deref" ] }
+derive_more             = {version = "2", features = ["deref"]}
 directories             = "6"
-fluent                  = { version = "0", optional = true }
+fluent                  = {version = "0", optional = true}
 hex                     = "0"
 indicatif               = "0"
 inquire                 = "0"
-intl-memoizer           = { version = "0", optional = true }
+intl-memoizer           = {version = "0", optional = true}
 log                     = "0"
-noyalib                 = { version = "0", optional = true }
+noyalib                 = {version = "0", optional = true}
 path-clean              = "1"
 regex                   = "1"
-rust-embed              = { version = "8", optional = true }
-serde                   = { version = "1", features = [ "derive" ] }
+rust-embed              = {version = "8", optional = true}
+serde                   = {version = "1", features = ["derive"]}
 serde_json              = "1"
 serde_with              = "3"
 sha2                    = "0"
 tempfile                = "3"
-toml                    = { version = "1", optional = true }
-tracing                 = { version = "0", optional = true }
-tracing-appender        = { version = "0", optional = true }
-tracing-subscriber      = { version = "0", features = [ "env-filter" ], optional = true }
-unic-langid             = { version = "0", features = [ "macros" ], optional = true }
-ureq                    = { version = "3", features = [ "json" ] }
-url                     = { version = "2", features = [ "serde" ] }
+toml                    = {version = "1", optional = true}
+tracing                 = {version = "0", optional = true}
+tracing-appender        = {version = "0", optional = true}
+tracing-subscriber      = {version = "0", features = ["env-filter"], optional = true}
+unic-langid             = {version = "0", features = ["macros"], optional = true}
+ureq                    = {version = "3", features = ["json"]}
+url                     = {version = "2", features = ["serde"]}
 zip                     = "8"
 
 [target.'cfg(windows)'.dependencies]
 junction    = "2"
-windows-sys = { version = "0", features = [ "Win32_Foundation", "Win32_Globalization", "Win32_Storage_FileSystem", "Win32_System_Console", "Win32_UI_WindowsAndMessaging" ] }
+windows-sys = {version = "0", features = ["Win32_Foundation", "Win32_Globalization", "Win32_Storage_FileSystem", "Win32_System_Console", "Win32_UI_WindowsAndMessaging"]}
 winreg      = "0"
 
 [dev-dependencies]
@@ -73,18 +73,18 @@ pretty_assertions = "1"
 rstest            = "0"
 
 [features]
-debug = [ "dep:tracing", "dep:tracing-appender", "dep:tracing-subscriber" ]
-default = [ "yaml" ]
+debug = ["dep:tracing", "dep:tracing-appender", "dep:tracing-subscriber"]
+default = ["i18n", "yaml"]
 i18n = [
+  "dep:anstream",
+  "dep:clap-i18n-richformatter",
   "dep:fluent",
   "dep:intl-memoizer",
-  "dep:unic-langid",
-  "dep:clap-i18n-richformatter",
-  "dep:anstream",
-  "dep:rust-embed"
+  "dep:rust-embed",
+  "dep:unic-langid"
 ]
-toml = [ "dep:toml" ]
-yaml = [ "dep:noyalib" ]
+toml = ["dep:toml"]
+yaml = ["dep:noyalib"]
 
 [profile.release]
 codegen-units = 1       # 允许 LLVM 执行更好的优化。
