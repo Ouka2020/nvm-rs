@@ -1,0 +1,80 @@
+name: Cleanup release-plz branches
+
+on:
+  schedule:
+    # 每月 1 日 00:00 UTC 执行
+    - cron: "0 0 1 * *"
+  workflow_dispatch:
+
+env:
+  # 保留最近多少天的 release-plz 分支，可按需修改
+  RETENTION_DAYS: 14
+
+jobs:
+  cleanup:
+    name: Delete invalid release-plz branches
+    runs-on: ubuntu-latest
+    if: ${{ github.repository == 'Ouka2020/nvm-rs' }}
+    permissions:
+      contents: write
+      pull-requests: read
+    steps:
+      - name: Delete release-plz branches without open pull requests
+        uses: actions/github-script@v9
+        with:
+          script: |
+            const prefix = 'release-plz-';
+            const { owner, repo } = context.repo;
+
+            const branches = await github.paginate(github.rest.repos.listBranches, {
+              owner,
+              repo,
+              per_page: 100,
+            });
+            const candidates = branches.filter((b) => b.name.startsWith(prefix));
+
+            const openPrs = await github.paginate(github.rest.pulls.list, {
+              owner,
+              repo,
+              state: 'open',
+              per_page: 100,
+            });
+            const keep = new Set(openPrs.map((pr) => pr.head.ref));
+
+            // 保留 RETENTION_DAYS 内的分支，只清理更早的无效分支，
+            // 避免误删 release-plz 刚推送、尚未创建 PR 的分支。
+            const retentionDays = Number(process.env.RETENTION_DAYS ?? 14);
+            const cutoff = Date.now() - retentionDays * 24 * 60 * 60 * 1000;
+
+            let deleted = 0;
+            for (const branch of candidates) {
+              if (keep.has(branch.name)) {
+                core.info(`Keep ${branch.name}: has an open pull request`);
+                continue;
+              }
+
+              const { data: commit } = await github.rest.repos.getCommit({
+                owner,
+                repo,
+                ref: branch.commit.sha,
+              });
+              const committedAt = new Date(commit.commit.committer.date).getTime();
+              if (committedAt > cutoff) {
+                core.info(`Keep ${branch.name}: updated within the last ${retentionDays} days`);
+                continue;
+              }
+
+              try {
+                await github.rest.git.deleteRef({
+                  owner,
+                  repo,
+                  ref: `heads/${branch.name}`,
+                });
+                core.info(`Deleted ${branch.name}`);
+                deleted += 1;
+              } catch (error) {
+                core.warning(`Failed to delete ${branch.name}: ${error.message}`);
+              }
+            }
+
+            core.info(`Deleted ${deleted} of ${candidates.length} release-plz branch(es)`);
